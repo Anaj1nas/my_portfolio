@@ -110,17 +110,45 @@ a { color: inherit; }
 @keyframes twinkle { 0%,100% { opacity:.25; transform:scale(.8) } 50% { opacity:1; transform:scale(1.25) } }
 
 .vine-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.vine-path { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; opacity: 0.55; }
+.vine-path { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; opacity: 0.7; }
 .vine-sub { fill: none; stroke: var(--sage); stroke-width: 1.4; stroke-linecap: round; opacity: 0.5; }
 .vine-leaf { fill: var(--sage); opacity: 0.72; transform-box: fill-box; transform-origin: center; }
 .vine-flower { opacity: 0; transform-box: fill-box; transform-origin: center; transition: opacity .6s ease, transform .6s ease; }
 .vine-flower.show { opacity: .95; transform: scale(1); }
-.butterfly { position: absolute; width: 24px; height: 24px; transform: translate(-50%, -50%); filter: drop-shadow(0 3px 6px rgba(40,21,47,.25)); }
-.butterfly svg { width: 100%; height: 100%; }
+/* The butterfly gets its own layer above the reading column so it can never
+   be swallowed by the garden layer's z-index or an opaque section behind it. */
+.butterfly-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+}
+.butterfly {
+  position: absolute;
+  width: 38px;
+  height: 38px;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  filter: drop-shadow(0 4px 8px rgba(40, 21, 47, .4));
+  will-change: transform;
+}
+.butterfly::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--peach) 40%, transparent) 0%, transparent 70%);
+  z-index: -1;
+  animation: butterfly-glow 2.4s ease-in-out infinite;
+}
+@keyframes butterfly-glow { 0%, 100% { opacity: .55; transform: scale(1); } 50% { opacity: .9; transform: scale(1.18); } }
+.butterfly svg { width: 100%; height: 100%; overflow: visible; }
 .butterfly .wing-left { transform-box: fill-box; transform-origin: right center; animation: flapL .42s ease-in-out infinite alternate; }
 .butterfly .wing-right { transform-box: fill-box; transform-origin: left center; animation: flapR .42s ease-in-out infinite alternate; }
-@keyframes flapL { to { transform: scaleX(.35) rotate(-8deg); } }
-@keyframes flapR { to { transform: scaleX(.35) rotate(8deg); } }
+.butterfly .wing-vein { fill: none; stroke: var(--accent); stroke-width: .8; opacity: .8; }
+@keyframes flapL { from { transform: scaleX(1) rotate(0); } to { transform: scaleX(.35) rotate(-8deg); } }
+@keyframes flapR { from { transform: scaleX(1) rotate(0); } to { transform: scaleX(.35) rotate(8deg); } }
 
 .garden-prop {
   position: absolute;
@@ -353,6 +381,10 @@ a { color: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
-  .garden-layer .cloud, .butterfly { display: none; }
+  .garden-layer .cloud { display: none; }
+  /* Keep the butterfly visible as a still illustration when motion is reduced. */
+  .butterfly, .butterfly::after, .butterfly .wing-left, .butterfly .wing-right { animation: none !important; }
+  .butterfly .wing-left, .butterfly .wing-right { transform: none !important; }
+  .butterfly::after { opacity: .6; transform: none; }
   .device-wrap { transform: none !important; }
 }

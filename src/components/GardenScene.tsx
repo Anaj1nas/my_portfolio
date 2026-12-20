@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { MotionPathPlugin } from 'gsap/MotionPathPlugin'
@@ -7,8 +7,16 @@ import { chapters } from '../data/chapters'
 
 gsap.registerPlugin(ScrollTrigger, MotionPathPlugin)
 
-const vinePath =
-  'M 78 1100 C 130 980, 70 880, 120 770 C 170 660, 80 560, 128 450 C 175 340, 90 240, 120 130 C 140 60, 180 20, 220 -40'
+// Drawn from the top of the viewport down so the vine grows in the same
+// direction the page scrolls, with the butterfly riding its leading tip.
+// On narrow screens the x coordinates are pulled toward the left gutter so the
+// butterfly stays clear of the reading column.
+const flowerSpots = [
+  { x: 108, y: 120 },
+  { x: 152, y: 260 },
+  { x: 116, y: 420 },
+  { x: 95, y: 580 },
+]
 
 function Stars() {
   const stars = Array.from({ length: 46 }, (_, i) => ({
@@ -82,17 +90,31 @@ function Nodes() {
 
 export default function GardenScene({ onChapter }: { onChapter: (i: number) => void }) {
   const root = useRef<HTMLDivElement>(null)
+  const flyer = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
+  const [viewport, setViewport] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }))
+  const pathScale = viewport.width < 1100 ? Math.max(0.25, viewport.width / 1440) : 1
+  const scaleX = (value: number) => Math.round(value * pathScale)
+  const startY = viewport.width < 1100 ? 20 : 32
+  const vinePath = `M ${scaleX(138)} ${startY} C ${scaleX(170)} 105, ${scaleX(105)} 175, ${scaleX(132)} 260 C ${scaleX(85)} 355, ${scaleX(175)} 445, ${scaleX(130)} 540 C ${scaleX(80)} 640, ${scaleX(150)} 720, ${scaleX(108)} 820`
 
   useEffect(() => {
-    if (reduced || !root.current) return
+    const onResize = () => setViewport({ width: window.innerWidth, height: window.innerHeight })
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  useEffect(() => {
+    if (reduced || !root.current || !flyer.current) return
     const el = root.current
     const path = el.querySelector<SVGPathElement>('.vine-path')!
     const subs = el.querySelectorAll<SVGPathElement>('.vine-sub')
     const flowers = el.querySelectorAll<SVGGElement>('.vine-flower')
-    const butterfly = el.querySelector<HTMLDivElement>('.butterfly')!
+    const butterfly = flyer.current.querySelector<HTMLDivElement>('.butterfly')!
     const sky = el.querySelector<HTMLDivElement>('.sky-wash')!
     const len = path.getTotalLength()
+    // 'max' is recalculated after the pinned device tour grows the page.
+    const journeyEnd = 'max'
     gsap.set(path, { strokeDasharray: len, strokeDashoffset: len })
     subs.forEach((p) => {
       const l = p.getTotalLength()
@@ -100,7 +122,7 @@ export default function GardenScene({ onChapter }: { onChapter: (i: number) => v
       gsap.to(p, {
         strokeDashoffset: 0,
         ease: 'none',
-        scrollTrigger: { trigger: document.body, start: 'top top', end: 'bottom bottom', scrub: 0.6 },
+        scrollTrigger: { trigger: document.body, start: 'top top', end: journeyEnd, scrub: 0.6, invalidateOnRefresh: true },
       })
     })
 
@@ -112,47 +134,84 @@ export default function GardenScene({ onChapter }: { onChapter: (i: number) => v
       setProp('nodes', p > 0.52 && p < 0.68)
       setProp('horizon', p > 0.85)
     }
+    const updateScene = (p: number) => {
+      gsap.set(path, { strokeDashoffset: len * (1 - p) })
+      const hue = p < 0.2 ? 0 : p < 0.4 ? 1 : p < 0.6 ? 2 : p < 0.78 ? 3 : 4
+      sky.style.setProperty('--sky-1', ['#f9d9c5', '#f6e0c8', '#d9e5f5', '#f3c99f', '#3a2444'][hue])
+      sky.style.setProperty('--sky-2', ['#e8c8dc', '#d9e5f5', '#b9cfeb', '#e8a6a0', '#2a1833'][hue])
+      sky.style.setProperty('--sky-3', ['#cdd5ee', '#c5d8e8', '#a9c4e0', '#b87a74', '#1d1224'][hue])
+      el.style.setProperty('--star-opacity', p > 0.62 ? String(Math.min(1, (p - 0.62) * 5)) : '0')
+      flowers.forEach((f, i) => f.classList.toggle('show', p > 0.1 + i * 0.18))
+      propFor(p)
+      const idx = Math.min(chapters.length - 1, Math.floor(p * chapters.length))
+      onChapter(idx)
+    }
 
-    const st = ScrollTrigger.create({
-      trigger: document.body,
-      start: 'top top',
-      end: 'bottom bottom',
-      scrub: true,
-      onUpdate: (self) => {
-        const p = self.progress
-        gsap.set(path, { strokeDashoffset: len * (1 - p) })
-        const pos = path.getPointAtLength(Math.min(len - 1, p * len))
-        butterfly.style.left = `${pos.x}px`
-        butterfly.style.top = `${pos.y}px`
-        const hue = p < 0.2 ? 0 : p < 0.4 ? 1 : p < 0.6 ? 2 : p < 0.78 ? 3 : 4
-        sky.style.setProperty('--sky-1', ['#f9d9c5', '#f6e0c8', '#d9e5f5', '#f3c99f', '#3a2444'][hue])
-        sky.style.setProperty('--sky-2', ['#e8c8dc', '#d9e5f5', '#b9cfeb', '#e8a6a0', '#2a1833'][hue])
-        sky.style.setProperty('--sky-3', ['#cdd5ee', '#c5d8e8', '#a9c4e0', '#b87a74', '#1d1224'][hue])
-        el.style.setProperty('--star-opacity', p > 0.62 ? String(Math.min(1, (p - 0.62) * 5)) : '0')
-        flowers.forEach((f, i) => f.classList.toggle('show', p > 0.6 + i * 0.035))
-        propFor(p)
-        const idx = Math.min(chapters.length - 1, Math.floor(p * chapters.length))
-        onChapter(idx)
+    // MotionPathPlugin drives the butterfly directly along the SVG vine.
+    // The same ScrollTrigger scrubs both the path and the scene, so the
+    // butterfly always sits at the growing tip instead of jumping ahead.
+    const flight = gsap.to(butterfly, {
+      ease: 'none',
+      motionPath: {
+        path,
+        align: path,
+        alignOrigin: [0.5, 0.5],
+        autoRotate: false,
+      },
+      scrollTrigger: {
+        trigger: document.body,
+        start: 'top top',
+        end: journeyEnd,
+        scrub: 0.5,
+        invalidateOnRefresh: true,
+        onUpdate: (self) => updateScene(self.progress),
       },
     })
-    propFor(0)
+    butterfly.dataset.motionPath = 'ready'
+    el.querySelectorAll('.garden-prop.static').forEach((n) => n.classList.remove('static'))
+
+    // The Yaadein tour creates a pinned ScrollTrigger in a sibling component,
+    // which grows the page after this effect first measures it. Refresh whenever
+    // the body height changes so the journey always uses the final page height.
+    let refreshRaf = 0
+    let measuredHeight = 0
+    const scheduleRefresh = () => {
+      cancelAnimationFrame(refreshRaf)
+      refreshRaf = requestAnimationFrame(() => {
+        if (document.body.scrollHeight === measuredHeight) return
+        measuredHeight = document.body.scrollHeight
+        ScrollTrigger.refresh()
+      })
+    }
+    const bodyObserver = new ResizeObserver(scheduleRefresh)
+    bodyObserver.observe(document.body)
+    scheduleRefresh()
+    updateScene(0)
 
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return
       const drone = el.querySelector('.garden-prop.drone') as HTMLElement | null
       if (drone && drone.classList.contains('visible')) {
-        gsap.to(drone, { x: (e.clientX - innerWidth / 2) * 0.06, duration: 1.2, ease: 'power2.out' })
+        gsap.to(drone, { x: (e.clientX - window.innerWidth / 2) * 0.06, duration: 1.2, ease: 'power2.out' })
       }
     }
     window.addEventListener('pointermove', onMove)
     return () => {
-      st.kill()
+      bodyObserver.disconnect()
+      cancelAnimationFrame(refreshRaf)
+      flight.scrollTrigger?.kill()
+      flight.kill()
+      subs.forEach((p) => {
+        const tween = gsap.getTweensOf(p)[0]
+        tween?.scrollTrigger?.kill()
+        tween?.kill()
+      })
       window.removeEventListener('pointermove', onMove)
     }
-  }, [reduced, onChapter])
+  }, [reduced, onChapter, viewport, vinePath])
 
   useEffect(() => {
-    if (!root.current) return
+    if (!root.current || !flyer.current) return
     const p = root.current
     const toggle = (sel: string, cls: string) => p.querySelector(sel)?.classList.toggle(cls)
     const sprout = () => toggle('.garden-prop.seed', 'sprouted')
@@ -171,58 +230,71 @@ export default function GardenScene({ onChapter }: { onChapter: (i: number) => v
   }, [])
 
   useEffect(() => {
-    if (!reduced || !root.current) return
+    if (!reduced || !root.current || !flyer.current) return
     const p = root.current
     p.querySelectorAll('.vine-flower').forEach((f) => f.classList.add('show'))
     p.querySelectorAll('.garden-prop').forEach((n) => n.classList.add('visible', 'static'))
     p.style.setProperty('--star-opacity', '0.4')
+    const butterfly = flyer.current.querySelector<HTMLDivElement>('.butterfly')!
+    const start = p.querySelector<SVGPathElement>('.vine-path')!.getPointAtLength(0)
+    butterfly.style.left = `${start.x}px`
+    butterfly.style.top = `${start.y}px`
+    butterfly.dataset.motionPath = 'reduced-static'
   }, [reduced])
 
   return (
-    <div className="garden-layer" ref={root} aria-hidden="true">
-      <div className="sky-wash">
-        <div className="cloud c1" />
-        <div className="cloud c2" />
-      </div>
-      <Stars />
-      <svg className="vine-svg" viewBox={`0 0 ${window.innerWidth} ${window.innerHeight}`} preserveAspectRatio="none">
-        <path className="vine-path" d={vinePath} />
-        <path className="vine-sub" d="M 110 900 C 30 840, 170 800, 95 720" />
-        <path className="vine-sub" d="M 125 520 C 40 470, 180 430, 105 360" />
-        <path className="vine-sub" d="M 118 260 C 45 220, 160 180, 110 120" />
-        {[860, 740, 610, 500, 390, 280, 180].map((y, i) => (
-          <ellipse key={y} className="vine-leaf" cx={i % 2 ? 158 : 70} cy={y} rx="18" ry="8" transform={`rotate(${i % 2 ? -25 : 25} ${i % 2 ? 158 : 70} ${y})`} />
-        ))}
-        {[0, 1, 2, 3].map((i) => (
-          <g className="vine-flower" key={i} transform={`translate(${80 + i * 12} ${420 - i * 95})`}>
-            <circle r="7" fill="var(--lavender)" />
-            <circle cx="9" r="6" fill="var(--rose)" />
-            <circle cx="-9" r="6" fill="var(--peach)" />
-            <circle cy="-9" r="6" fill="var(--sage)" />
-            <circle cx="0" cy="0" r="3.5" fill="var(--paper)" />
-          </g>
-        ))}
-      </svg>
-      <div className="butterfly" style={{ left: '120px', top: '85%' }}>
-        <svg viewBox="0 0 30 30">
-          <path className="wing-left" d="M15 15 C4 2, 1 12, 14 18 Z" fill="var(--lavender)" />
-          <path className="wing-right" d="M15 15 C26 2, 29 12, 16 18 Z" fill="var(--rose)" />
-          <rect x="14" y="11" width="2" height="10" rx="1" fill="var(--accent)" />
+    <>
+      <div className="garden-layer" ref={root} aria-hidden="true">
+        <div className="sky-wash">
+          <div className="cloud c1" />
+          <div className="cloud c2" />
+        </div>
+        <Stars />
+        <svg className="vine-svg" viewBox={`0 0 ${viewport.width} ${viewport.height}`} preserveAspectRatio="none">
+          <path className="vine-path" d={vinePath} />
+          <path className="vine-sub" d={`M ${scaleX(110)} 900 C ${scaleX(30)} 840, ${scaleX(170)} 800, ${scaleX(95)} 720`} />
+          <path className="vine-sub" d={`M ${scaleX(125)} 520 C ${scaleX(40)} 470, ${scaleX(180)} 430, ${scaleX(105)} 360`} />
+          <path className="vine-sub" d={`M ${scaleX(118)} 260 C ${scaleX(45)} 220, ${scaleX(160)} 180, ${scaleX(110)} 120`} />
+          {[860, 740, 610, 500, 390, 280, 180].map((y, i) => {
+            const cx = scaleX(i % 2 ? 158 : 70)
+            return (
+              <ellipse key={y} className="vine-leaf" cx={cx} cy={y} rx="18" ry="8" transform={`rotate(${i % 2 ? -25 : 25} ${cx} ${y})`} />
+            )
+          })}
+          {flowerSpots.map((spot, i) => (
+            <g className="vine-flower" key={i} transform={`translate(${scaleX(spot.x)} ${spot.y})`}>
+              <circle r="7" fill="var(--lavender)" />
+              <circle cx="9" r="6" fill="var(--rose)" />
+              <circle cx="-9" r="6" fill="var(--peach)" />
+              <circle cy="-9" r="6" fill="var(--sage)" />
+              <circle cx="0" cy="0" r="3.5" fill="var(--paper)" />
+            </g>
+          ))}
         </svg>
+        <div className="garden-prop seed" title="A little seed — click me">
+          <svg viewBox="0 0 40 40"><ellipse cx="20" cy="27" rx="8" ry="5" fill="var(--peach)" /><path className="sprout" d="M20 24 Q20 12 30 8 M20 20 Q15 10 8 10" fill="none" stroke="var(--sage)" strokeWidth="2.5" strokeLinecap="round" /></svg>
+        </div>
+        <div className="garden-prop dna"><Dna /></div>
+        <div className="garden-prop drone"><Drone /></div>
+        <div className="garden-prop bulb"><Bulb /></div>
+        <div className="garden-prop nodes"><Nodes /></div>
+        <div className="garden-prop horizon">
+          <svg viewBox="0 0 1200 240" preserveAspectRatio="none" style={{ width: '100%', height: '100%' }}>
+            <path d="M0 120 Q300 70 600 120 T1200 120 L1200 240 L0 240 Z" fill="color-mix(in srgb, var(--sage) 45%, transparent)" />
+            <path d="M0 145 Q300 95 600 145 T1200 145" fill="none" stroke="var(--lavender)" strokeWidth="2" opacity=".6" />
+          </svg>
+        </div>
       </div>
-      <div className="garden-prop seed" title="A little seed — click me">
-        <svg viewBox="0 0 40 40"><ellipse cx="20" cy="27" rx="8" ry="5" fill="var(--peach)" /><path className="sprout" d="M20 24 Q20 12 30 8 M20 20 Q15 10 8 10" fill="none" stroke="var(--sage)" strokeWidth="2.5" strokeLinecap="round" /></svg>
+      <div className="butterfly-layer" ref={flyer} aria-hidden="true">
+        <div className="butterfly" data-motion-path="init" style={{ left: `${scaleX(138)}px`, top: `${startY}px` }}>
+          <svg viewBox="0 0 30 30">
+            <path className="wing-left" d="M15 15 C4 1, 1 12, 14 18 Z" fill="var(--lavender)" stroke="var(--accent)" strokeWidth=".7" />
+            <path className="wing-right" d="M15 15 C26 1, 29 12, 16 18 Z" fill="var(--rose)" stroke="var(--accent)" strokeWidth=".7" />
+            <path className="wing-vein" d="M14 16 L6 9 M16 16 L24 9" />
+            <rect x="14" y="10" width="2" height="11" rx="1" fill="var(--accent)" />
+          </svg>
+        </div>
       </div>
-      <div className="garden-prop dna"><Dna /></div>
-      <div className="garden-prop drone"><Drone /></div>
-      <div className="garden-prop bulb"><Bulb /></div>
-      <div className="garden-prop nodes"><Nodes /></div>
-      <div className="garden-prop horizon">
-        <svg viewBox="0 0 1200 240" preserveAspectRatio="none" style={{ width: '100%', height: '100%' }}>
-          <path d="M0 120 Q300 70 600 120 T1200 120 L1200 240 L0 240 Z" fill="color-mix(in srgb, var(--sage) 45%, transparent)" />
-          <path d="M0 145 Q300 95 600 145 T1200 145" fill="none" stroke="var(--lavender)" strokeWidth="2" opacity=".6" />
-        </svg>
-      </div>
-    </div>
+    </>
   )
 }
