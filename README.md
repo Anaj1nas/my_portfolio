@@ -21,9 +21,9 @@ Everything editable lives in `src/data/content.ts`. Change a string, save, and t
 Right now these are TODO:
 
 - LinkedIn URL — hidden until added.
-- YouTube link for “Enchanting Flute” — the music player shows “song coming soon” until you paste the official link into `content.music.url`.
 - Demo link for Yaadein — hidden until added.
-- The exact BCA start year — display says to confirm it.
+
+Filled in: the BCA start year is `2024`, and the official YouTube link for “Enchanting Flute” is set in `content.music.url`.
 
 There is deliberately **no phone number** anywhere in this project. Never add one.
 
@@ -33,7 +33,7 @@ There is deliberately **no phone number** anywhere in this project. Never add on
 - Avatar: `public/images/avatar.webp` / `avatar-sm.webp`.
 - Finale pond: `public/images/finale-scene.webp` (wide crop) / `finale-scene-sm.webp` (mobile).
 - Yaadein logo / favicon: `public/images/yaadein-logo.webp`.
-- Certificate images: `public/certs/*.webp`. Each row in `content.certificates` points to one file.
+- Certificate images: `public/certs/*.webp` (UAV, Microsoft AI, Lenovo LEAP, HackBIOS, and the first-year batch topper). Each row in `content.certificates` points to one file.
 - Public resume: `public/resume-public.pdf`. Only this public copy is linked. If you replace it, make sure the new PDF has no phone number.
 - Fonts come from `@fontsource` packages in `package.json`; no font files need to be downloaded by hand.
 
@@ -48,7 +48,7 @@ im.save("public/images/avatar.webp", "WEBP", quality=82)
 
 ## Music
 
-There is one song: “Enchanting Flute” by Shantanu Moitra. It plays from an official YouTube embed using `youtube-nocookie.com` and the IFrame API. No file is stored here, there is no autoplay, and it pauses when the tab is hidden. Paste the official URL into `content.music.url` in `src/data/content.ts` to enable it.
+There is one song: “Enchanting Flute” by Shantanu Moitra. The player is enabled from the official YouTube link in `content.music.url` and plays through the YouTube IFrame API. No file is stored here, there is no autoplay, and it pauses when the tab is hidden. Change that URL if the song ever changes.
 
 ## Deploy
 

@@ -15,7 +15,7 @@ export const content = {
     college: 'Shri Shankaracharya Professional University (SSPU), Bhilai',
     graduation: '2027 (expected)',
     recentSemester: '91%',
-    started: 'TODO: confirm the year she started BCA (2024 is inferred)',
+    started: 'Started in 2024',
     background: 'Biology stream, then a self-driven switch to Computer Applications',
   },
   skills: {
@@ -64,6 +64,14 @@ export const content = {
       file: './certs/hackbios.webp',
       alt: 'HackBIOS 3.0 Certificate of Appreciation for Team Yaadein',
     },
+    {
+      title: 'Batch Topper',
+      by: 'Shri Shankaracharya Professional University (SSPU), Bhilai',
+      when: '1st year',
+      note: 'Topper of my batch',
+      file: './certs/topper.webp',
+      alt: 'University certificate naming Sanjana Singh as the topper of her batch in the first year',
+    },
   ],
   project: {
     name: 'Yaadein',
@@ -94,7 +102,7 @@ export const content = {
   music: {
     title: 'Enchanting Flute',
     artist: 'Shantanu Moitra',
-    url: 'TODO: paste the official YouTube link here',
+    url: 'https://youtu.be/yRrU0zCUVJg?si=RNwt6eQ4RnF52wz6',
   },
   resume: './resume-public.pdf',
   intro:

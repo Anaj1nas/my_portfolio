@@ -20,7 +20,7 @@ export default function Finale() {
   const reduced = useReducedMotion()
   const videoId = useMemo(() => parseVideoId(content.music.url), [])
   const [playing, setPlaying] = usePlaying()
-  const player = useRef<{ playVideo: () => void; pauseVideo: () => void } | null>(null)
+  const player = useRef<{ playVideo: () => void; pauseVideo: () => void; destroy: () => void } | null>(null)
 
   useEffect(() => {
     const c = canvas.current
@@ -89,19 +89,55 @@ export default function Finale() {
 
   useEffect(() => {
     if (!videoId) return
-    const tag = document.createElement('script')
-    tag.src = 'https://www.youtube.com/iframe_api'
-    window.onYouTubeIframeAPIReady = () => {
-      player.current = new window.YT.Player(document.createElement('div'), {
+    let cancelled = false
+    const previousReady = window.onYouTubeIframeAPIReady
+    // The IFrame API needs a real host in the document. Keep it visually hidden
+    // so the finale stays a pond, the one-song player and the sign-off only.
+    const host = document.createElement('div')
+    host.setAttribute('aria-hidden', 'true')
+    Object.assign(host.style, {
+      position: 'fixed',
+      left: '-9999px',
+      top: '0',
+      width: '1px',
+      height: '1px',
+      opacity: '0',
+      pointerEvents: 'none',
+    })
+    document.body.appendChild(host)
+
+    const createPlayer = () => {
+      if (cancelled || player.current || !window.YT?.Player) return
+      player.current = new window.YT.Player(host, {
         videoId,
-        playerVars: { playsinline: 1, controls: 0, modestbranding: 1 },
+        playerVars: { playsinline: 1, controls: 0, modestbranding: 1, origin: window.location.origin },
         events: {
           onStateChange: (e: { data: number }) => setPlaying(e.data === 1),
         },
       })
     }
-    document.head.appendChild(tag)
-    return () => { window.onYouTubeIframeAPIReady = undefined as unknown as () => void }
+
+    window.onYouTubeIframeAPIReady = () => {
+      previousReady?.()
+      createPlayer()
+    }
+
+    if (window.YT?.Player) {
+      createPlayer()
+    } else if (!document.querySelector('script[data-youtube-iframe-api]')) {
+      const tag = document.createElement('script')
+      tag.src = 'https://www.youtube.com/iframe_api'
+      tag.dataset.youtubeIframeApi = 'true'
+      document.head.appendChild(tag)
+    }
+
+    return () => {
+      cancelled = true
+      window.onYouTubeIframeAPIReady = previousReady
+      player.current?.destroy()
+      player.current = null
+      host.remove()
+    }
   }, [videoId, setPlaying])
 
   useEffect(() => {
@@ -157,7 +193,7 @@ function usePlaying() {
 declare global {
   interface Window {
     YT: {
-      Player: new (el: HTMLElement, opts: Record<string, unknown>) => { playVideo: () => void; pauseVideo: () => void }
+      Player: new (el: HTMLElement, opts: Record<string, unknown>) => { playVideo: () => void; pauseVideo: () => void; destroy: () => void }
     }
     onYouTubeIframeAPIReady: () => void
   }
