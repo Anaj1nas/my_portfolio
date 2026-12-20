@@ -54,7 +54,7 @@ There is one song: “Enchanting Flute” by Shantanu Moitra. It plays from an o
 
 This is a static site. Run `npm run build`, then upload the `dist/` folder:
 
-- **GitHub Pages:** push the repository, then in Settings → Pages choose “Deploy from a branch” and select the branch and `/root` (or use a GitHub Action that publishes `dist/`). Set `base` in `vite.config.ts` to `/<repo-name>/` if the site is at `username.github.io/<repo-name>/`.
+- **GitHub Pages:** push the repository, then in Settings → Pages choose “GitHub Actions” and use a workflow that runs `npm ci && npm run build` and publishes `dist/`. Set `base` in `vite.config.ts` to `/<repo-name>/` if the site lives at `username.github.io/<repo-name>/`.
 - **Netlify / Vercel:** connect the repo; build command `npm run build`, publish directory `dist`.
 
 Do not push or deploy from this workspace without asking. Local git commits are fine.
