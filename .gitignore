@@ -1,0 +1,8 @@
+node_modules/
+dist/
+_reference/
+_inputs/
+screenshots/
+.DS_Store
+*.log
+*.local
