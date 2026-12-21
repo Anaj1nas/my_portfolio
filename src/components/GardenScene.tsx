@@ -95,8 +95,10 @@ export default function GardenScene({ onChapter }: { onChapter: (i: number) => v
   const [viewport, setViewport] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }))
   const pathScale = viewport.width < 1100 ? Math.max(0.25, viewport.width / 1440) : 1
   const scaleX = (value: number) => Math.round(value * pathScale)
-  const startY = viewport.width < 1100 ? 20 : 32
-  const vinePath = `M ${scaleX(138)} ${startY} C ${scaleX(170)} 105, ${scaleX(105)} 175, ${scaleX(132)} 260 C ${scaleX(85)} 355, ${scaleX(175)} 445, ${scaleX(130)} 540 C ${scaleX(80)} 640, ${scaleX(150)} 720, ${scaleX(108)} 820`
+  // Keep the whole flight inside short viewports (e.g. 125% browser zoom).
+  const scaleY = (value: number) => Math.round(value * Math.min(1, (viewport.height - 110) / 900))
+  const startY = viewport.width < 1100 ? 72 : 86
+  const vinePath = `M ${scaleX(138)} ${startY} C ${scaleX(170)} ${scaleY(105)}, ${scaleX(105)} ${scaleY(175)}, ${scaleX(132)} ${scaleY(260)} C ${scaleX(85)} ${scaleY(355)}, ${scaleX(175)} ${scaleY(445)}, ${scaleX(130)} ${scaleY(540)} C ${scaleX(80)} ${scaleY(640)}, ${scaleX(150)} ${scaleY(720)}, ${scaleX(108)} ${scaleY(820)}`
 
   useEffect(() => {
     const onResize = () => setViewport({ width: window.innerWidth, height: window.innerHeight })
@@ -144,6 +146,7 @@ export default function GardenScene({ onChapter }: { onChapter: (i: number) => v
       flowers.forEach((f, i) => f.classList.toggle('show', p > 0.1 + i * 0.18))
       propFor(p)
       const idx = Math.min(chapters.length - 1, Math.floor(p * chapters.length))
+      butterfly.dataset.stage = idx >= 2 ? 'pixel' : 'natural'
       onChapter(idx)
     }
 
@@ -194,8 +197,14 @@ export default function GardenScene({ onChapter }: { onChapter: (i: number) => v
       if (drone && drone.classList.contains('visible')) {
         gsap.to(drone, { x: (e.clientX - window.innerWidth / 2) * 0.06, duration: 1.2, ease: 'power2.out' })
       }
+      const bf = butterfly
+      const r = bf.getBoundingClientRect()
+      const distance = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2))
+      bf.classList.toggle('near', distance < 150)
     }
+    const onLeave = () => butterfly.classList.remove('near')
     window.addEventListener('pointermove', onMove)
+    window.addEventListener('blur', onLeave)
     return () => {
       bodyObserver.disconnect()
       cancelAnimationFrame(refreshRaf)
@@ -207,6 +216,7 @@ export default function GardenScene({ onChapter }: { onChapter: (i: number) => v
         tween?.kill()
       })
       window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('blur', onLeave)
     }
   }, [reduced, onChapter, viewport, vinePath])
 
@@ -286,13 +296,72 @@ export default function GardenScene({ onChapter }: { onChapter: (i: number) => v
         </div>
       </div>
       <div className="butterfly-layer" ref={flyer} aria-hidden="true">
-        <div className="butterfly" data-motion-path="init" style={{ left: `${scaleX(138)}px`, top: `${startY}px` }}>
-          <svg viewBox="0 0 30 30">
-            <path className="wing-left" d="M15 15 C4 1, 1 12, 14 18 Z" fill="var(--lavender)" stroke="var(--accent)" strokeWidth=".7" />
-            <path className="wing-right" d="M15 15 C26 1, 29 12, 16 18 Z" fill="var(--rose)" stroke="var(--accent)" strokeWidth=".7" />
-            <path className="wing-vein" d="M14 16 L6 9 M16 16 L24 9" />
-            <rect x="14" y="10" width="2" height="11" rx="1" fill="var(--accent)" />
-          </svg>
+        <div className="butterfly" data-motion-path="init" data-stage="natural" style={{ left: `${scaleX(138)}px`, top: `${startY}px` }}>
+          <div className="butterfly-hover">
+            <div className="butterfly-float">
+              <svg viewBox="0 0 120 120">
+                <defs>
+                  <linearGradient id="butterfly-left" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#d9c4ee" />
+                    <stop offset="55%" stopColor="#e7a6b8" />
+                    <stop offset="100%" stopColor="#f2c2ad" />
+                  </linearGradient>
+                  <linearGradient id="butterfly-right" x1="100%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor="#f2c2ad" />
+                    <stop offset="45%" stopColor="#e7a6b8" />
+                    <stop offset="100%" stopColor="#d9c4ee" />
+                  </linearGradient>
+                  <radialGradient id="butterfly-inner-glow" cx="50%" cy="45%" r="60%">
+                    <stop offset="0%" stopColor="#fff8ef" stopOpacity=".85" />
+                    <stop offset="100%" stopColor="#fff8ef" stopOpacity="0" />
+                  </radialGradient>
+                  <linearGradient id="butterfly-body-grad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#7b4b82" />
+                    <stop offset="100%" stopColor="#d9c4ee" />
+                  </linearGradient>
+                  <pattern id="butterfly-pixels" width="10" height="10" patternUnits="userSpaceOnUse">
+                    <rect width="10" height="10" fill="#7b4b82" opacity=".16" />
+                    <rect x="1" y="1" width="4" height="4" fill="#fff8ef" opacity=".85" />
+                    <rect x="6" y="6" width="3" height="3" fill="#d9c4ee" opacity=".8" />
+                  </pattern>
+                </defs>
+                <g className="wing-left">
+                  <path d="M58 54 C48 17 20 10 12 30 C5 48 28 61 58 60 Z" fill="url(#butterfly-left)" stroke="#7b4b82" strokeWidth="1.1" />
+                  <ellipse className="wing-shine" cx="32" cy="36" rx="19" ry="16" transform="rotate(-22 32 36)" />
+                </g>
+                <g className="wing-left wing-lower">
+                  <path d="M57 61 C36 58 12 70 22 91 C31 108 50 92 59 72 Z" fill="url(#butterfly-left)" stroke="#7b4b82" strokeWidth="1.1" />
+                  <ellipse className="wing-shine" cx="34" cy="78" rx="14" ry="12" />
+                </g>
+                <g className="wing-right">
+                  <path d="M62 54 C72 17 100 10 108 30 C115 48 92 61 62 60 Z" fill="url(#butterfly-right)" stroke="#7b4b82" strokeWidth="1.1" />
+                  <ellipse className="wing-shine" cx="88" cy="36" rx="19" ry="16" transform="rotate(22 88 36)" />
+                </g>
+                <g className="wing-right wing-lower">
+                  <path d="M63 61 C84 58 108 70 98 91 C89 108 70 92 61 72 Z" fill="url(#butterfly-right)" stroke="#7b4b82" strokeWidth="1.1" />
+                  <ellipse className="wing-shine" cx="86" cy="78" rx="14" ry="12" />
+                </g>
+                <path className="wing-vein" d="M57 58 C45 43 32 33 17 30 M57 58 C42 51 28 52 14 45 M57 60 C44 58 31 65 24 79 M58 63 C46 70 39 81 34 94" />
+                <path className="wing-vein" d="M63 58 C75 43 88 33 103 30 M63 58 C78 51 92 52 106 45 M63 60 C76 58 89 65 96 79 M62 63 C74 70 81 81 86 94" />
+                <g className="butterfly-pixels">
+                  <path d="M58 54 C48 17 20 10 12 30 C5 48 28 61 58 60 Z" fill="url(#butterfly-pixels)" />
+                  <path d="M57 61 C36 58 12 70 22 91 C31 108 50 92 59 72 Z" fill="url(#butterfly-pixels)" />
+                  <path d="M62 54 C72 17 100 10 108 30 C115 48 92 61 62 60 Z" fill="url(#butterfly-pixels)" />
+                  <path d="M63 61 C84 58 108 70 98 91 C89 108 70 92 61 72 Z" fill="url(#butterfly-pixels)" />
+                </g>
+                <ellipse className="butterfly-body" cx="60" cy="64" rx="4.6" ry="27" />
+                <circle cx="60" cy="36" r="5.5" fill="#7b4b82" />
+                <circle cx="58.5" cy="34.5" r="1.6" fill="#fff8ef" opacity=".8" />
+                <path className="antenna" d="M57 31 C51 20 44 16 38 20 M63 31 C69 20 76 16 82 20" />
+                <circle className="antenna-tip" cx="38" cy="20" r="2.2" />
+                <circle className="antenna-tip" cx="82" cy="20" r="2.2" />
+              </svg>
+            </div>
+          </div>
+          <span className="trail-petal p1" aria-hidden="true">✦</span>
+          <span className="trail-petal p2" aria-hidden="true">✧</span>
+          <span className="trail-petal p3" aria-hidden="true">✦</span>
+          <span className="trail-petal p4" aria-hidden="true">✧</span>
         </div>
       </div>
     </>

@@ -76,7 +76,7 @@ export default function ReadingColumn() {
         <SignOff />
         <YaadeinShowcase onActive={setShowcaseActive} />
         <Finale />
-        <footer className="footer column">Ac 2026 Sanjana Singh</footer>
+        <footer className="footer column">© 2026 Sanjana Singh</footer>
       </div>
       {lightbox && (
         <Lightbox

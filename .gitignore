@@ -1,8 +1,51 @@
+# Dependencies and build output
 node_modules/
 dist/
-_reference/
+build/
+.vite/
+
+# Private originals and reference material — never commit
 _inputs/
+_reference/
 screenshots/
-.DS_Store
-*.log
+
+# Local environment, secrets and credentials
+.env
+.env.*
+!.env.example
 *.local
+*.log
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+credentials*.json
+service-account*.json
+*.kdbx
+*.db
+*.sqlite
+*.sqlite3
+
+# Working documents and build prompts
+PROMPT.md
+NOTES.md
+WORKLOG.md
+*.draft.md
+*.notes.md
+
+# Editor, OS and temporary files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo
+*.bak
+*.tmp
+__pycache__/
+.venv/
+venv/
+.pytest_cache/

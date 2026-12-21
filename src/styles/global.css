@@ -126,29 +126,56 @@ a { color: inherit; }
 }
 .butterfly {
   position: absolute;
-  width: 38px;
-  height: 38px;
+  width: 90px;
+  height: 90px;
   transform: translate(-50%, -50%);
   z-index: 4;
-  filter: drop-shadow(0 4px 8px rgba(40, 21, 47, .4));
+  filter: drop-shadow(0 5px 10px rgba(40, 21, 47, .28));
   will-change: transform;
 }
 .butterfly::after {
   content: '';
   position: absolute;
-  inset: -8px;
+  inset: -10px;
   border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--peach) 40%, transparent) 0%, transparent 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--peach) 45%, transparent) 0%, transparent 68%);
   z-index: -1;
-  animation: butterfly-glow 2.4s ease-in-out infinite;
+  animation: butterfly-glow 2.8s ease-in-out infinite;
 }
-@keyframes butterfly-glow { 0%, 100% { opacity: .55; transform: scale(1); } 50% { opacity: .9; transform: scale(1.18); } }
+@keyframes butterfly-glow { 0%, 100% { opacity: .55; transform: scale(1); } 50% { opacity: .9; transform: scale(1.15); } }
+.butterfly-hover { width: 100%; height: 100%; transition: transform .25s ease, filter .25s ease; }
+.butterfly.near .butterfly-hover { transform: scale(1.12) rotate(-3deg); filter: drop-shadow(0 0 8px color-mix(in srgb, var(--rose) 70%, transparent)); }
+.butterfly-float { width: 100%; height: 100%; animation: butterfly-float 3.6s ease-in-out infinite; }
+@keyframes butterfly-float {
+  0%, 100% { transform: translateY(-5px) rotate(-4deg); }
+  50% { transform: translateY(6px) rotate(4deg); }
+}
 .butterfly svg { width: 100%; height: 100%; overflow: visible; }
-.butterfly .wing-left { transform-box: fill-box; transform-origin: right center; animation: flapL .42s ease-in-out infinite alternate; }
-.butterfly .wing-right { transform-box: fill-box; transform-origin: left center; animation: flapR .42s ease-in-out infinite alternate; }
-.butterfly .wing-vein { fill: none; stroke: var(--accent); stroke-width: .8; opacity: .8; }
-@keyframes flapL { from { transform: scaleX(1) rotate(0); } to { transform: scaleX(.35) rotate(-8deg); } }
-@keyframes flapR { from { transform: scaleX(1) rotate(0); } to { transform: scaleX(.35) rotate(8deg); } }
+.butterfly .wing-left { transform-box: fill-box; transform-origin: right center; animation: flapL .72s ease-in-out infinite alternate; }
+.butterfly .wing-right { transform-box: fill-box; transform-origin: left center; animation: flapR .72s ease-in-out infinite alternate; }
+.butterfly .wing-lower { animation-duration: .84s; }
+.butterfly .wing-vein { fill: none; stroke: #6d4a72; stroke-width: .9; opacity: .65; }
+.butterfly .wing-shine { fill: url(#butterfly-inner-glow); opacity: .55; }
+.butterfly .butterfly-body { fill: url(#butterfly-body-grad); }
+.butterfly .antenna { fill: none; stroke: #5c3a66; stroke-width: 1.8; stroke-linecap: round; }
+.butterfly .antenna-tip { fill: var(--peach); }
+.butterfly-pixels { opacity: 0; transition: opacity .8s ease; }
+.butterfly[data-stage='pixel'] .butterfly-pixels { opacity: .65; }
+.trail-petal {
+  position: absolute; left: 46%; top: 56%; color: var(--peach); font-size: 10px;
+  text-shadow: 0 0 6px color-mix(in srgb, var(--lavender) 80%, transparent);
+  animation: trail-drift 2.4s ease-out infinite;
+}
+.trail-petal.p2 { animation-delay: .5s; color: var(--lavender); }
+.trail-petal.p3 { animation-delay: 1s; font-size: 8px; }
+.trail-petal.p4 { animation-delay: 1.5s; color: var(--rose); }
+@keyframes trail-drift {
+  0% { opacity: 0; transform: translate(0, 0) scale(.5); }
+  18% { opacity: .95; }
+  100% { opacity: 0; transform: translate(-52px, 22px) scale(.25) rotate(50deg); }
+}
+@keyframes flapL { from { transform: scaleX(1) rotate(0); } to { transform: scaleX(.52) rotate(-7deg); } }
+@keyframes flapR { from { transform: scaleX(1) rotate(0); } to { transform: scaleX(.52) rotate(7deg); } }
 
 .garden-prop {
   position: absolute;
@@ -371,6 +398,8 @@ a { color: inherit; }
 @media (max-width: 760px) {
   .rail { display: none; }
   .garden-prop.dna, .garden-prop.drone, .garden-prop.bulb, .garden-prop.nodes { opacity: .28 !important; transform: scale(.7); }
+  .butterfly { width: 56px; height: 56px; }
+  .trail-petal { display: none; }
   .match-grid { grid-template-columns: repeat(4, 1fr); }
   .music-frame { width: 160px; top: 1rem; right: 1rem; }
   .finale-signoff blockquote { font-size: 17px; }
@@ -383,8 +412,10 @@ a { color: inherit; }
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
   .garden-layer .cloud { display: none; }
   /* Keep the butterfly visible as a still illustration when motion is reduced. */
-  .butterfly, .butterfly::after, .butterfly .wing-left, .butterfly .wing-right { animation: none !important; }
-  .butterfly .wing-left, .butterfly .wing-right { transform: none !important; }
+  .butterfly, .butterfly::after, .butterfly .wing-left, .butterfly .wing-right,
+  .butterfly-float, .trail-petal { animation: none !important; }
+  .butterfly .wing-left, .butterfly .wing-right, .butterfly-float { transform: none !important; }
   .butterfly::after { opacity: .6; transform: none; }
+  .trail-petal { display: none; }
   .device-wrap { transform: none !important; }
 }
